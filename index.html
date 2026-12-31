@@ -21,7 +21,7 @@ h1,h2,p,ul{margin:0;font-weight:400}h1,h2{text-wrap:balance}a{color:var(--cyan)}
 .dirt{position:absolute;left:-100vw;width:200vw;height:1200px;background-repeat:repeat-x;image-rendering:pixelated}
 .hole{position:absolute;background:radial-gradient(closest-side,#050a1499 55%,#050a1470 78%,#050a1400)}
 #bub{inset:0;width:100%;height:100%;image-rendering:pixelated}
-#tags{inset:0;transition:opacity .3s}.sheet #tags{opacity:0}#tags b{position:absolute;left:max(14px,env(safe-area-inset-left));top:0;max-width:min(290px,90vw);padding:5px 12px 4px 11px;border-left:4px solid var(--cyan);background:#050a14cc;font-weight:400;font-size:26px;line-height:1;letter-spacing:.05em;text-shadow:0 0 10px #4de3ff66;transition:opacity .25s;will-change:transform}
+#tags{inset:0;transition:opacity .3s}.sheet #tags{opacity:0}#tags b{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));font-weight:400;font-size:20px;line-height:1;letter-spacing:.04em;color:#cfdcee;white-space:nowrap;text-shadow:0 0 3px #050a14,0 0 4px #050a14,0 0 8px #050a14,0 0 14px #050a14;transition:opacity .25s}
 .vig{inset:0;background:radial-gradient(ellipse 85% 80% at 50% 50%,#0000 45%,#050a14d9)}
 .crt{inset:0;opacity:.45;background:repeating-linear-gradient(0deg,#0000004d 0 1px,#0000 1px 3px)}
 .home .vig,.hit .vig{background:linear-gradient(#050a14f2,#050a14d9 32%,#050a1466 48%,#0000 60%),linear-gradient(0deg,#050a14e6,#0000 30%),radial-gradient(ellipse 85% 80% at 50% 50%,#0000 45%,#050a14d9)}.dim{inset:0;background:#050a14c9;opacity:0;transition:opacity .35s}.sheet .dim{opacity:1}
@@ -69,9 +69,9 @@ ul{list-style:none;padding:0;display:grid;gap:10px}li{display:grid;grid-template
 .bgc{display:grid;gap:5px;align-content:start;text-align:left;padding:0 0 12px;color:var(--ink);background:var(--panel);letter-spacing:.02em;box-shadow:0 0 0 3px var(--abyss),0 0 0 5px var(--line)}.bgc:active{box-shadow:0 0 0 3px var(--abyss),0 0 0 5px var(--cyan)}
 .bgc span{height:190px;background:var(--abyss) center 30%/cover no-repeat;image-rendering:pixelated}.bgc b{font-weight:400;font-size:26px;padding:6px 14px 0}.bgc small{font-size:18px;line-height:1.1;color:var(--drift);padding:0 14px}.bgc:hover,.bgc[aria-pressed=true]{box-shadow:0 0 0 3px var(--abyss),0 0 0 6px var(--cyan),0 0 24px #4de3ff59}.bgc[aria-pressed=true] b:after{content:" - on";color:var(--cyan)}
 .tab[aria-pressed=true]{background:var(--cyan);color:var(--abyss)}label{display:grid;gap:6px}.foot{font-size:18px;color:var(--drift);max-width:34em}.home .foot{text-shadow:0 0 8px var(--abyss),0 0 4px var(--abyss)}
-@media(min-width:1000px){#tags b{left:28px;max-width:420px;font-size:30px}}
+@media(max-width:1099px){.home #tags b{bottom:auto;top:max(14px,env(safe-area-inset-top))}}@media(min-width:761px) and (max-width:1099px){.playing #tags b{bottom:112px}}
 @media(max-width:480px){.menu{gap:12px 11px}.menu button{font-size:19px;letter-spacing:0;min-height:46px}.vs div{grid-template-columns:minmax(0,1fr) repeat(7,1.65em) 2.1em;font-size:18px}.vs b{font-size:21px}.tabs{gap:10px}.tabs button{font-size:20px;padding-inline:12px}}
-@media(max-width:760px){#tags b{max-width:90vw;font-size:23px}.row{gap:14px}button{padding-inline:16px}.playing .push{margin-top:0}#panel{padding-top:72px}}
+@media(max-width:760px){#tags b{font-size:18px}.row{gap:14px}button{padding-inline:16px}.playing .push{margin-top:0}#panel{padding-top:72px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="app">
@@ -389,10 +389,9 @@ const frame=now=>{
   world.style.transform=`translate3d(${sway.toFixed(1)}px,${(ry-y*k).toFixed(1)}px,0) scale(${k})`;
   glow.style.opacity=Math.max(.12,1-cur/480).toFixed(2);rays.style.opacity=Math.max(0,1-cur/330).toFixed(2);gold.style.opacity=Math.max(0,(cur-590)/110).toFixed(2);
   const at=to<from?to:cur,g=Math.round(at)+' m';if(gauge.textContent!==g)gauge.textContent=g;
-  // building names at the side: each rides along with its own building, staying clear of the prompt on narrow screens
-  const slim=w<=760,hm=c.contains('home'),f=slim&&c.contains('playing')&&$('#f'),go=slim&&hm&&$('#go');
-  const lo=f?f.getBoundingClientRect().bottom+32:go?$('.sub').getBoundingClientRect().bottom+20:84,hi=go?go.getBoundingClientRect().top-30:h-24,aim=Math.min(hi,Math.max(lo,h*(slim?.72:.5)));
-  [...tags.children].forEach((t,i)=>{const mid=ry+(Y[i]-y)*k,half=PH[bg()[2][i]][2]*2*k-30*k-32,at=Math.max(mid-half,Math.min(mid+half,aim)),on=at>=lo-1&&at<=hi+1;t.style.opacity=on?1:0;t.style.transform=`translateY(${(at-t.offsetHeight/2).toFixed(1)}px)`});
+  // one small caption in the corner: the building nearest the middle of the screen. It hides if a phone keyboard pushes the answer box down onto it
+  const f=w<=760&&c.contains('playing')&&$('#f'),off=f&&f.getBoundingClientRect().bottom>h-36;let near=0;
+  [...tags.children].forEach((t,i)=>{if(Math.abs(Y[i]-y+(ry-h/2)/k)<Math.abs(Y[near]-y+(ry-h/2)/k))near=i});[...tags.children].forEach((t,i)=>{t.style.opacity=i===near&&!off?1:0});
   const W=Math.ceil(w/3),H=Math.ceil(h/3);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}cx.clearRect(0,0,W,H);
   if(mv)for(const b of B){b.y-=(b.v*(b.b?30:7)+vel*U*k*(b.b?.7:.55+b.v*.3))*dt/h;if(b.y<-.02){b.y=1.02;b.x=Math.random()}else if(b.y>1.04)b.y=-.01;const X=Math.round(b.x*W+Math.sin(now/700+b.v*9)*2),Y=Math.round(b.y*H);cx.globalAlpha=b.o;
     if(b.b){cx.strokeStyle='#9fe9ff';cx.strokeRect(X+.5,Y+.5,b.s,b.s)}else{cx.fillStyle='#7fcfe8';cx.fillRect(X,Y,1,Math.min(9,1+Math.round(Math.abs(vel)/9)))}}

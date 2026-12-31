@@ -1,7 +1,7 @@
 // Shared leaderboard. One document per player at players/<their id>: {nick, best, dives, d<day>: deepest that day}.
 // Inside Claude it uses the artifact's own storage. On a public site it uses Supabase: run supabase.sql there, then fill in SUPABASE below.
 // The publishable (or anon) key is meant to be public. Never put a secret or service_role key here.
-const SUPABASE = { url: '', key: '' };
+const SUPABASE = { url: 'https://mbfxqgqcxtczpqipfcrb.supabase.co', key: 'sb_publishable_TZp29V_bLGth7p4iTZ8L5Q_H0Ms9_BT' };
 const ClaudeBoard = (() => {
   let ready = null;
   const connect = () => ready ||= (async () => {

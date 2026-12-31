@@ -1,6 +1,8 @@
 // Shared leaderboard. One document per player at players/<their id>: {nick, best, dives, d<day>: deepest that day}.
-// All storage lives in this file, so moving to another backend means replacing connect, watch, write and remove.
-const Board = (() => {
+// Inside Claude it uses the artifact's own storage. On a public site it uses Supabase: run supabase.sql there, then fill in SUPABASE below.
+// The publishable (or anon) key is meant to be public. Never put a secret or service_role key here.
+const SUPABASE = { url: '', key: '' };
+const ClaudeBoard = (() => {
   let ready = null;
   const connect = () => ready ||= (async () => {
     if (!window.claude?.use) return null;
@@ -46,3 +48,41 @@ const Board = (() => {
   };
   return { write, remove, mine, watch, clean };
 })();
+
+const SupabaseBoard = (() => {
+  const { clean } = ClaudeBoard, KEY = 'uoftillion-id';
+  let id = null;
+  const me = () => {
+    if (id) return id;
+    try { id = localStorage.getItem(KEY); } catch {}
+    if (!id) { id = crypto.randomUUID(); try { localStorage.setItem(KEY, id); } catch {} }
+    return id;
+  };
+  const call = async (fn, body) => {
+    const r = await fetch(`${SUPABASE.url.replace(/\/+$/, '')}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw { code: 'unavailable' };
+    const t = await r.text();
+    return t ? JSON.parse(t) : null;
+  };
+  let queue = Promise.resolve();
+  const inTurn = fn => (queue = queue.catch(() => {}).then(fn));
+  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const write = (nick, day, { best = 0, today: t = 0, dives = 0 }) => { const d = today(); return inTurn(() => call('submit_score', { p_id: me(), p_nick: clean(nick), p_best: best, p_today: t, p_day: d, p_dives: dives })); };
+  const remove = () => inTurn(() => call('leave_board', { p_id: me() }));
+  const mine = async () => { try { return clean(await call('my_name', { p_id: me() })); } catch { return ''; } };
+  // Refreshes every 20 seconds while the board is open and the tab is visible.
+  const watch = (field, onRows, onError) => {
+    let dead = false, shown = false;
+    const load = async () => {
+      if (dead || (shown && document.hidden)) return;
+      try { const rows = await call('top_scores', { p_today: field !== 'best', p_id: me() }); if (dead) return; shown = true; onRows(rows.map(r => ({ ...r, nick: clean(r.nick) || 'Diver' }))); }
+      catch { if (!dead && !shown) onError('unavailable'); }
+    };
+    load();
+    const t = setInterval(load, 20000);
+    return () => { dead = true; clearInterval(t); };
+  };
+  return { write, remove, mine, watch, clean };
+})();
+
+const Board = !window.claude?.use && SUPABASE.url ? SupabaseBoard : ClaudeBoard;

@@ -4,7 +4,8 @@
 <meta name="claude:search" content="UofTillion is an inverse-trivia game about being a University of Toronto student. Each dive asks seven prompts drawn at random from a big list with complete answer lists (courses, programs, campus buildings and codes, residences, libraries, campus food, GPA values), 25 seconds each, and rarer correct answers sink you deeper past real campus photos turned into pixel art. Players can dive as often as they like, choose a background and join a leaderboard. A campus take on Krillion.">
 <meta name="description" content="Seven random prompts about life at U of T, 25 seconds each. The rarer your answer, the deeper you sink. Dive as often as you like.">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#050a14">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<link rel="preload" href="img/vt323.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:VT323;font-display:swap;src:url(img/vt323.woff2) format('woff2'),url(https://fonts.gstatic.com/s/vt323/v18/pxiKyp0ihIEF2isfFJU.woff2) format('woff2')}</style>
 <style>
 :root{color-scheme:dark;--abyss:#050a14;--ink:#e8f1ff;--drift:#8fa5c9;--cyan:#4de3ff;--pink:#ff5d8f;--gold:#ffd166;--panel:#101d33;--line:#1b3050;--soft:var(--drift)}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
@@ -124,7 +125,7 @@ const GAP=140,RANK=['Still on the surface','Frosh week','Bird course','Reading w
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const view=v=>{app.className=v;scrollTo(0,0)};
 // ---- answers
-const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/^\s*([a-f])\s*\+\s*$/,'$1 plus').replace(/^\s*([a-f])\s*[-−–]\s*$/,'$1 minus').replace(/\+\+/g,'pp').replace(/&/g,' and ').replace(/['’.]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/\bsaint\b/g,'st').replace(/\b(introduction|introductory|intro)( to)?\b/g,'intro').replace(/\b([a-z]) (?=[a-z]\b)/g,'$1').replace(/^(the|a|an) /,'').trim();
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/^\s*([a-f])\s*\+\s*$/,'$1 plus').replace(/^\s*([a-f])\s*[-−–]\s*$/,'$1 minus').replace(/\+\+/g,'pp').replace(/&/g,' and ').replace(/['’.]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/\bsaint\b/g,'st').replace(/\b(introduction|introductory|intro)( to)?\b/g,'intro').replace(/\b([a-z]) (?=[a-z]\b)/g,'$1').replace(/^(the|a|an) (?!plus$|minus$)/,'').trim();
 const FILL=/\b(building|hall|college|library|centre|center|residence|street|st|avenue|ave|road|rd|station|statue of|studies|professor|dr|sir|university|dining commons|cafe)\b/g;
 const strip=s=>norm(s).replace(/^st /,'saint_').replace(FILL,' ').replace(/\s+/g,' ').trim();
 for(const q of QUESTIONS){
@@ -133,23 +134,26 @@ for(const q of QUESTIONS){
   const put=(k,a)=>{if(k.length<3)return;const v=q.loose.get(k);q.loose.set(k,v===undefined||v===a?a:q.people?(v.i<=a.i?v:a):null)};
   if(!q.exact)for(const a of q.a)for(const k of a.k){put(strip(k),a);if(q.people&&k.includes(' '))put(k.split(' ').pop(),a)}
 }
-const dist=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]};
+// one slip: two neighbouring letters swapped
+const swap=(a,b)=>{if(a.length!==b.length)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;return i<a.length-1&&a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2)};
+const CODE=/^[a-z]{3,4}\d{2,4}$/,dist=(a,b)=>{if(swap(a,b))return 1;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]};
 function match(q,raw){
   let g=norm(raw);if(!g)return null;
-  if(q.exact){g=g.replace(/ /g,'');if(q.course){g=g.replace(/(\d)[hy][135]?$/,'$1');if(/^\d{3}$/.test(g))g=q.pre+g}const x=q.a.find(a=>a.k.some(k=>k.replace(/ /g,'')===g));if(x||!q.course||/\d{3}/.test(g))return x||null;
+  if(q.exact){g=g.replace(/ /g,'');if(q.course){g=g.replace(/(\d)[hy][135]?[fsy]?$/,'$1');if(/^\d{3}$/.test(g))g=q.pre+g}const x=q.a.find(a=>a.k.some(k=>k.replace(/ /g,'')===g));if(x||!q.course||/\d{3}/.test(g)||CODE.test(g))return x||null; // a course code is right or wrong, never a typo of another
     g=norm(raw).replace(/ ([123])$/,(_,n)=>' '+'i'.repeat(n));const one=q.a.find(a=>a.k.includes(g))||q.a.find(a=>a.k.includes(g+' i'));if(one)return one}
   let hit=q.a.find(a=>a.k.includes(g));if(hit)return hit;
   hit=q.loose.get(strip(raw))||q.loose.get(g);if(hit)return hit;
+  if(/^(school|library|building|college|campus|hall|house|residence)$/.test(g))return null;
   let best=9,who=null;
   // a typo must never turn part I of a course into part II
   const num=s=>(s.match(/ (i{1,3}|iv|v)$/)||[''])[0];
-  const go=(k,a)=>{if(q.course&&num(k)!==num(g))return;const m=Math.min(k.length,g.length),max=m>=9?2:m>=5?1:0;if(!max||Math.abs(k.length-g.length)>max)return;const d=dist(g,k);if(d>max)return;if(d<best){best=d;who=a}else if(d===best&&who!==a)who=null};
+  const go=(k,a)=>{if(q.course&&(num(k)!==num(g)||CODE.test(k)))return;const m=Math.min(k.length,g.length),max=m>=9?2:m>=5?1:0;if(!max||Math.abs(k.length-g.length)>max)return;const d=dist(g,k);if(d>max)return;if(d<best){best=d;who=a}else if(d===best&&who!==a)who=null};
   for(const a of q.a)for(const k of a.k)go(k,a);
   for(const[k,a]of q.loose)if(a)go(k,a);
   return who;
 }
 // ---- the calendar day in Toronto, used only for the "today" leaderboard
-const day=()=>{const[y,m,d]=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(2026,11,29))/864e5)};
+const day=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),[y,m,d]=['year','month','day'].map(t=>+p.find(x=>x.type===t).value);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(2026,11,29))/864e5)};
 const shuffle=arr=>{const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const IDS=QUESTIONS.map(q=>q.id),byId=Object.fromEntries(QUESTIONS.map(q=>[q.id,q]));
 // seven random prompts: one about courses, three about programs, three about campus life; one you have seen comes back only after the rest of its deck has had a turn
@@ -161,6 +165,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.seen))sa
   else{const o=JSON.parse(localStorage.getItem('uoftillion-1'));if(o&&o.days){if(o.nick)save.nick=o.nick;for(const g of Object.values(o.days))if(g.r&&g.r.length>=7){const t=g.r.reduce((a,x)=>a+x.p,0);save.dives++;save.sum+=t;save.best=Math.max(save.best,t)}}}}catch(e){}
 save.seen=save.seen.filter(i=>QUESTIONS.some(q=>q.id===i));if(save.cur){save.curs.free={k:'free',...save.cur};delete save.cur}
 for(const k in save.curs)if(!save.curs[k].ids.every(i=>byId[i]))delete save.curs[k];
+const okNick=v=>[...v].length>1;if(save.nick&&!okNick(save.nick=Board.clean(save.nick)))delete save.nick;
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 const total=g=>g.r.reduce((s,x)=>s+x.p,0),done=g=>g&&g.r.length>=ROUND;
 let G=null,tick=0;
@@ -168,7 +173,7 @@ const todayBest=()=>save.today.n===day()?save.today.best:0,bg=()=>BG.find(b=>b[0
 const dots=()=>{$('#dots').innerHTML=Array.from({length:ROUND},(_,i)=>{const x=G.r[i];return `<i ${x?`style="background:${x.i<0?'#3d4f6e':COL[x.i]}"`:i===G.r.length&&G.s?'class="now"':''}></i>`}).join('')};
 // ---- views
 function home(){
-  clearInterval(tick);unwatch();leave();G=null;view('home');sink(0);const dn=save.daily[day()],dc=save.curs.daily?.n===day();
+  clearInterval(tick);unwatch();leave();G=null;view('home');sink(0);if(save.owe)post();const dn=save.daily[day()],dc=save.curs.daily?.n===day();
   P.innerHTML=`<h1>UOFTILLION</h1><p class="tag">THE CAMPUS DIVE</p><p class="sub">Seven random prompts about life at U&nbsp;of&nbsp;T. Rare answers sink you deeper.</p>
   <button id="go" class="big push">${save.curs.free?'Resume dive':'Dive'}</button>
   <div class="menu"><button class="alt${dn?'':' new'}" id="dy">${dn?`Daily ${total(dn)} m`:dc?'Resume daily':'Daily dive'}</button><button class="alt" id="pks">Packs</button><button class="alt" id="pt">Party</button><button class="alt" id="bgs">Background</button><button class="alt" id="lb">Leaderboard</button><button class="alt" id="how">How to play</button></div>
@@ -185,7 +190,7 @@ function naming(then){
   const inp=$('#nick');inp.focus({preventScroll:true});$('#hm').onclick=home;
   // someone who played on another device gets their name back
   Board.mine().then(n=>{if(n&&inp.isConnected&&!inp.value)inp.value=n});
-  $('#nf').onsubmit=e=>{e.preventDefault();const v=Board.clean(inp.value);if(v.length<2){$('#msg').textContent='Enter a name with at least 2 characters to dive.';inp.focus();return}save.nick=v;store();post();then()};
+  $('#nf').onsubmit=e=>{e.preventDefault();const v=Board.clean(inp.value);if(!okNick(v)){$('#msg').textContent='Enter a name with at least 2 characters to dive.';inp.focus();return}save.nick=v;store();post();then()};
 }
 // ---- dives. A running dive sits in save.curs under its kind: free (random), daily, arch (a past daily), pack, or vs (a friend's challenge)
 const play=()=>go('free',()=>({ids:draw()}));
@@ -224,15 +229,15 @@ function readLink(){
   let[a,s,n]=m[2].split('~');if(m[1]==='p'){const c=a.toUpperCase();return /^[A-Z]{4}$/.test(c)&&(party(c),true)}
   try{n=Board.clean(decodeURIComponent(n||''))||'A friend'}catch(e){return false}
   if(!/^[0-5]{7}$/.test(s||''))return false;const vs={n,p:[...s].map(d=>+d?PTS[d-1]:0)};
-  if(m[1]==='d'){const d=+a;if(!Number.isInteger(d)||d<FIRST||d>day())return false;challenge(vs,d===day()?()=>daily(vs):()=>past(d,vs),`the ${d===day()?"same daily you'd get today":`${dateOf(d)} daily`}`)}
+  if(m[1]==='d'){const d=+a;if(!Number.isInteger(d)||d<FIRST||d>day())return false;challenge(vs,()=>d===day()?daily(vs):past(d,vs),`the ${d===day()?"same daily you'd get today":`${dateOf(d)} daily`}`)}
   else{const ids=a.split('.');if(ids.length!==ROUND||new Set(ids).size!==ROUND||!ids.every(i=>byId[i]))return false;challenge(vs,()=>{delete save.curs.vs;go('vs',()=>({ids,vs}))},'the same seven prompts')}
   return true;
 }
 const sum=a=>a.reduce((x,y)=>x+y,0);
-function challenge(vs,start,what){
+function challenge(vs,start,what,on){
   clearInterval(tick);unwatch();G=null;view('sheet');sink(0);
-  P.innerHTML=`<h1 class="mid">You're challenged</h1><div><b class="res">${sum(vs.p)} m</b><h2>${esc(vs.n)}'s depth</h2></div><p>You'll get ${what}. Sink deeper than ${sum(vs.p)} m to win.</p><div class="row"><button id="ok">Take the challenge</button><button class="alt" id="hm">Not now</button></div>`;
-  $('#ok').onclick=start;$('#hm').onclick=home;
+  P.innerHTML=`<h1 class="mid">${on?'Challenge in progress':"You're challenged"}</h1><div><b class="res">${sum(vs.p)} m</b><h2>${esc(vs.n)}'s depth</h2></div><p>You'll get ${what}. ${sum(vs.p)>=700?"That's the bottom, so the best you can do is tie.":`Sink deeper than ${sum(vs.p)} m to win.`}</p><div class="row"><button id="ok">${on?'Resume':'Take the challenge'}</button><button class="alt" id="hm">Not now</button></div>`;
+  $('#ok').onclick=start;$('#hm').onclick=()=>{if(on){delete save.curs.vs;store()}home()};
 }
 const versus=(g,t)=>{if(!g.vs)return'';const v=sum(g.vs.p),w=t>v?'You win!':t<v?`${esc(g.vs.n)} wins.`:"It's a tie.";
   return `<div class="vs"><h2>${w}</h2><div><span>You</span>${g.r.map((x,i)=>`<i class="${x.p>g.vs.p[i]?'up':''}">${x.p}</i>`).join('')}<b>${t}</b></div><div><span>${esc(g.vs.n)}</span>${g.vs.p.map((p,i)=>`<i class="${p>g.r[i].p?'up':''}">${p}</i>`).join('')}<b>${v}</b></div></div>`};
@@ -240,6 +245,8 @@ const versus=(g,t)=>{if(!g.vs)return'';const v=sum(g.vs.p),w=t>v?'You win!':t<v?
 const copy=async(txt,said)=>{const m=$('#msg');try{await navigator.clipboard.writeText(txt);m.textContent=said}catch(e){m.style.whiteSpace='pre-line';m.textContent=txt}};
 // ---- party mode: one tank of air, passed from diver to diver. The room and its hidden timer live in the database (supabase-modes.sql)
 let room=null;
+// remembers the room for this tab, so reloading the page puts you back in it
+const mem=c=>{try{c?sessionStorage.setItem('uoftillion-room',c):sessionStorage.removeItem('uoftillion-room')}catch(e){}},memo=()=>{try{return sessionStorage.getItem('uoftillion-room')}catch(e){return null}};
 const PERR={none:'That room has closed or the code is wrong.',started:'That game has already started. Join when it ends.',full:'That room is full. Ten divers is the most.',busy:'Too many rooms are open right now. Try again later.',alone:'You need at least two divers.',host:'Only the host can start.'};
 function partyHome(msg){
   clearInterval(tick);unwatch();leave();G=null;view('sheet');sink(0);
@@ -249,31 +256,31 @@ function partyHome(msg){
   $('#hm').onclick=home;if(!Board.party)return;
   $('#mk').onclick=()=>party();$('#jn').onsubmit=e=>{e.preventDefault();const c=$('#cd').value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){$('#msg').textContent='A room code is four letters.';return}party(c)};
 }
-function leave(){if(!room)return;const c=room.code;clearTimeout(room.t);room=null;if(c)Board.party('leave',{p_code:c}).catch(()=>{})}
+function leave(){if(!room)return;const c=room.code;clearTimeout(room.t);room=null;mem();if(c)Board.party('leave',{p_code:c}).catch(()=>{})}
 async function party(code){
   if(!Board.party)return partyHome();if(!save.nick)return naming(()=>party(code));
-  leave();const me=room={};view('sheet');P.innerHTML='<p id="msg" class="soft" role="status">Opening the room…</p>';
-  try{const s=await(code?Board.party('join',{p_code:code,p_nick:save.nick}):Board.party('create',{p_nick:save.nick}));if(room!==me)return;if(s.err)return room=null,partyHome(PERR[s.err]);room.code=s.code;show(s);poll(me)}
+  leave();clearInterval(tick);unwatch();G=null;const me=room={};view('sheet');P.innerHTML='<p id="msg" class="soft" role="status">Opening the room…</p>';
+  try{const s=await(code?Board.party('join',{p_code:code,p_nick:save.nick}):Board.party('create',{p_nick:save.nick}));if(room!==me)return;if(s.err)return room=null,mem(),partyHome(PERR[s.err]);room.code=s.code;mem(s.code);show(s);poll(me)}
   catch(e){if(room===me){room=null;partyHome('The room could not be reached. Try again in a minute.')}}
 }
 // asks the server for the room about once a second; a slow reply never overwrites a newer one
-function poll(me){me.t=setTimeout(async()=>{const at=me.sent;try{const s=await Board.party('state',{p_code:me.code});if(room!==me)return;if(s.err){room=null;return partyHome(PERR[s.err])}if(at===me.sent)show(s);me.bad=0}catch(e){if(room===me&&(me.bad=(me.bad||0)+1)>3&&$('#msg'))$('#msg').textContent='Lost the connection. Trying again…'}if(room===me)poll(me)},me.s?.phase==='play'?900:1600)}
+function poll(me){me.t=setTimeout(async()=>{const at=me.sent;try{const s=await Board.party('state',{p_code:me.code});if(room!==me)return;if(s.err){room=null;mem();return partyHome(PERR[s.err])}if(at===me.sent)show(s);me.bad=0}catch(e){if(room===me&&(me.bad=(me.bad||0)+1)>3&&$('#msg'))$('#msg').textContent='Lost the connection. Trying again…'}if(room===me)poll(me)},me.s?.phase==='play'?900:1600)}
 const lastly=l=>!l?'':l.kind==='pass'?`${l.nick}: ${l.answer} (+${l.pts})`:l.kind==='pop'?`Out of air! ${l.nick} ${l.out?'is out':'loses a life'}.`:`${l.nick} left the game.`;
 function show(s){
   const was=room.s,ps=s.players;room.s=s;if(was&&was.phase===s.phase&&was.turn===s.turn&&JSON.stringify(ps)===JSON.stringify(was.players))return;
   const mine=ps.find(p=>p.me),up=ps.find(p=>p.turn),host=ps.find(p=>p.host),list=`<ul class="pl">${ps.map(p=>`<li class="${p.turn?'on':''}${s.phase!=='lobby'&&!p.lives?' gone':''}"><span>${esc(p.nick)}${p.me?' (you)':''}</span><em aria-label="${p.lives} lives">${s.phase==='lobby'?(p.host?'host':''):'●'.repeat(p.lives)+'○'.repeat(3-p.lives)}</em>${s.phase==='lobby'?'':`<b>${p.score}</b>`}</li>`).join('')}</ul>`;
   if(s.phase==='play'){
-    const q=byId[s.prompt];if(!q){leave();return partyHome('This room is on a newer version. Reload the page and join again.')}
+    room.win=null;const q=byId[s.prompt];if(!q){leave();return partyHome('This room is on a newer version. Reload the page and join again.')}
     if(!was||was.phase!=='play'||!$('#pf')){view('party');P.innerHTML=`<div class="card"><p class="rnd"><span id="pr"></span><button class="txt" id="quit">Leave</button></p><h2 id="pq"></h2><p id="pw"></p></div><p id="msg" class="soft" role="status"></p><form id="pf"><input id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="70" aria-label="Your answer"><button id="pb">PASS</button></form><p id="hint" class="soft"></p><div id="pp"></div>`;
       $('#quit').onclick=()=>{leave();home()};$('#pf').onsubmit=e=>{e.preventDefault();pass()}}
     const a=$('#ans');if(!was||was.round!==s.round)a.value='';$('#pr').textContent='PROMPT '+s.round;$('#pq').textContent=q.q;$('#hint').textContent=q.hint||'';$('#pp').innerHTML=list+(s.used.length?`<p class="soft">Used: ${s.used.map(esc).join(', ')}</p>`:'');
     const my=mine&&mine.turn;app.classList.toggle('mine',!!my);$('#pw').textContent=my?'You have the tank. Pass it on!':mine&&!mine.lives?`You're out. ${up?.nick||'Someone'} has the tank.`:`${up?.nick||'Someone'} has the tank.`;$('#msg').textContent=lastly(s.last);
     a.placeholder=my?'type an answer':mine&&!mine.lives?'watching':'get one ready';a.disabled=!!mine&&!mine.lives;$('#pb').disabled=!my;if(my&&!(was&&was.players.find(p=>p.me)?.turn))a.focus({preventScroll:true});sink(Math.min(700,s.passes*15));return;
   }
-  const over=s.phase==='over',win=over&&up,again=host?.me?`<button id="st" ${ps.length<2?'disabled':''}>${over?'Play again':'Start'}</button>`:'';view('sheet');if(!over)sink(0);
-  P.innerHTML=`<p class="rnd">${over?'GAME OVER':'ROOM CODE'}</p><div>${over?`<b class="res win">${win?esc(up.nick):'Nobody'}</b><h2>${win?(up.me?'You are the last diver':'is the last diver'):'made it out'}</h2>`:`<b class="res code">${s.code}</b><h2>${ps.length<2?'Waiting for divers':ps.length+' divers in'}</h2>`}</div>${list}
+  const over=s.phase==='over';if(!over)room.win=null;else if(up)room.win={nick:up.nick,me:up.me};const win=over&&room.win,again=host?.me?`<button id="st" ${ps.length<2?'disabled':''}>${over?'Play again':'Start'}</button>`:'';view('sheet');if(!over)sink(0);
+  P.innerHTML=`<p class="rnd">${over?'GAME OVER':'ROOM CODE'}</p><div>${over?`<b class="res win">${win?esc(win.nick):'Dry land'}</b><h2>${win?(win.me?'You are the last diver':'is the last diver'):'Waiting for the next round'}</h2>`:`<b class="res code">${s.code}</b><h2>${ps.length<2?'Waiting for divers':ps.length+' divers in'}</h2>`}</div>${list}
   <div class="row">${again}<button class="alt" id="inv">Copy invite</button><button class="alt" id="quit">Leave</button></div><p id="msg" class="soft" role="status">${host?.me?(ps.length<2?'Send the invite. You can start once someone joins.':''):`Waiting for ${esc(host?.nick||'the host')} to start.`}</p>`;
-  if($('#st'))$('#st').onclick=async()=>{const me=room;$('#st').disabled=true;try{const n=await Board.party('start',{p_code:me.code,p_prompts:shuffle(IDS.filter(i=>byId[i].a.length>=20))});if(room!==me)return;if(n.err){$('#msg').textContent=PERR[n.err]||'That did not work. Try again.';$('#st').disabled=false}else{me.sent=(me.sent||0)+1;show(n)}}catch(e){if(room===me&&$('#st')){$('#msg').textContent='The room could not be reached. Try again.';$('#st').disabled=false}}};
+  if($('#st'))$('#st').onclick=async()=>{const me=room;$('#st').disabled=true;try{const n=await Board.party('start',{p_code:me.code,p_prompts:shuffle(IDS.filter(i=>byId[i].a.length>=30))});if(room!==me)return;if(n.err){$('#msg').textContent=PERR[n.err]||'That did not work. Try again.';$('#st').disabled=false}else{me.sent=(me.sent||0)+1;show(n)}}catch(e){if(room===me&&$('#st')){$('#msg').textContent='The room could not be reached. Try again.';$('#st').disabled=false}}};
   $('#inv').onclick=()=>copy(`Join my UofTillion party: ${SITE}#p=${s.code}`,'Invite copied. Paste it to your friends.');$('#quit').onclick=()=>{leave();home()};
 }
 async function pass(){
@@ -298,7 +305,7 @@ const keep=store;
 function next(){
   if(done(G))return end();
   view('playing');sink(total(G));const q=byId[G.ids[G.r.length]];
-  if(!G.s){G.s=Date.now();keep()}dots();
+  if(!G.s||G.s>Date.now()){G.s=Date.now();keep()}dots();
   P.innerHTML=`<div class="card"><p class="rnd">PROMPT ${G.r.length+1}/${ROUND}<button class="txt" id="skip">Give up</button></p><h2>${esc(q.q)}</h2><div class="bar"><i></i></div></div>
   <p id="msg" class="soft push" role="status">${esc(q.hint||'Rarer is deeper.')}</p>
   <form id="f"><input id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="70" aria-label="Your answer" placeholder="type an answer"><button>SINK</button></form>`;
@@ -310,7 +317,7 @@ function next(){
 }
 // counts a finished dive once, then frees the slot for the next one
 function finish(){
-  const t=total(G),n=day();delete save.curs[G.k];
+  const t=total(G),n=day();delete save.curs[G.k];if(G.k==='free'||G.k==='daily')save.owe=Date.now();
   if(G.k==='daily')save.daily[G.n]={ids:G.ids,r:G.r,vs:G.vs};
   else if(G.k==='arch')save.arch[G.n]=Math.max(save.arch[G.n]||0,t);
   else if(G.k==='pack'){G.rec=save.packs[G.g]&&t>save.packs[G.g].best;save.packs[G.g]={best:Math.max(save.packs[G.g]?.best||0,t),last:G.ids}}
@@ -331,8 +338,9 @@ let unwatch=()=>{};
 const WHY={signed_out:'The leaderboard needs you to be signed in to Claude. Your scores are still saved on this device.',invalid_argument:'You can view this leaderboard, but your access to this page does not let you post scores.',quota_exceeded:'The leaderboard is full right now.',slow:'The leaderboard is taking a while to answer. Still trying.'};
 const why=c=>WHY[c]||'The leaderboard could not be reached. Try again in a minute.';
 // sends the best random dive and today's daily; both are safe to send again, and there is nothing to send before the first finished dive
-const post=async(g)=>{if(!save.nick)return null;const n=g?.k==='daily'?g.n:day(),d=save.daily[n];
-  try{if(save.dives)await Board.write(save.nick,day(),{best:save.best,today:todayBest(),dives:save.dives});if(d&&n>=day()-1)await Board.daily(save.nick,n,total(d));return null}catch(e){return why(e?.code)}};
+// save.owe marks a finished dive that hasn't reached the board yet (offline, or the page was closed): home and the next visit try again
+const post=async()=>{if(!save.nick)return null;const n=day(),owe=save.owe;
+  try{if(save.dives)await Board.write(save.nick,day(),{best:save.best,today:todayBest(),dives:save.dives});for(const k of owe?[n-1,n]:[n])if(save.daily[k])await Board.daily(save.nick,k,total(save.daily[k]));if(owe&&save.owe===owe){delete save.owe;store()}return null}catch(e){return why(e?.code)}};
 function board(tab){
   clearInterval(tick);unwatch();G=null;view('sheet');const n=day();
   P.innerHTML=`<h1 class="mid">Leaderboard</h1><div class="row tabs"><button class="alt tab" id="t-dly">Daily</button><button class="alt tab" id="t-day">Today</button><button class="alt tab" id="t-all">All time</button></div><p id="what" class="soft"></p>
@@ -351,9 +359,9 @@ function board(tab){
     },c=>{$('#note').textContent=why(c)});
   };
   $('#t-dly').onclick=()=>show('q'+n,'t-dly');$('#t-day').onclick=()=>show('d'+n,'t-day');$('#t-all').onclick=()=>show('best','t-all');tab==='daily'?show('q'+n,'t-dly'):show('d'+n,'t-day');
-  $('#jf').onsubmit=async e=>{e.preventDefault();const v=Board.clean($('#nick').value),was=save.nick,msg=$('#msg');if(v.length<2){msg.textContent='Use at least 2 characters.';return}
+  $('#jf').onsubmit=async e=>{e.preventDefault();const v=Board.clean($('#nick').value),was=save.nick,msg=$('#msg');if(!okNick(v)){msg.textContent='Use at least 2 characters.';return}
     save.nick=v;msg.textContent='Saving…';const err=await post();if(err)save.nick=was;store();if(!msg.isConnected)return;if(err){msg.textContent=err;return}board(tab);$('#msg').textContent=!save.dives&&!save.daily[n]?'Name saved. Finish a dive to get on the board.':was?'Name updated.':"You're on the board."};
-  if($('#bye'))$('#bye').onclick=async()=>{const msg=$('#msg');msg.textContent='Removing…';try{await Board.remove();delete save.nick;store();if(msg.isConnected){board(tab);$('#msg').textContent='Your name and scores are off the board. You can enter a name again next time you dive.'}}catch(e){msg.textContent=why(e?.code)}};
+  if($('#bye'))$('#bye').onclick=async()=>{const msg=$('#msg');msg.textContent='Removing…';try{await Board.remove();delete save.nick;delete save.owe;store();if(msg.isConnected){board(tab);$('#msg').textContent='Your name and scores are off the board. You can enter a name again next time you dive.'}}catch(e){msg.textContent=why(e?.code)}};
 }
 function end(){
   view('sheet');const t=total(G),g=G,free=g.k==='free',name=g.k==='daily'?`DAILY DIVE ${num(g.n)}`:g.k==='arch'?`PAST DAILY ${num(g.n)}`:g.k==='pack'?PACKS.find(p=>p[0]===g.g)[1].toUpperCase()+' PACK':g.k==='vs'?'CHALLENGE':'DIVE OVER';sink(t);
@@ -364,9 +372,9 @@ function end(){
   $('#sh').onclick=()=>copy(`UofTillion${g.k==='daily'||g.k==='arch'?' Daily '+num(g.n):''}\n🌊 sank ${t} m of 700\n${g.r.map(x=>x.i<0?'⬛':SQ[x.i]).join('')}${SITE?'\n'+SITE:''}`,'Copied. It shows your depth and squares, not your answers.');
   $('#ch').onclick=()=>copy(`I sank ${t} m in UofTillion. Can you go deeper on the same prompts?\n${link(g)}`,'Challenge copied. Send it to a friend. It doesn\'t show your answers.');
   $('#again').onclick=g.k==='pack'?()=>pack(g.g):play;$('#hm').onclick=home;$('#lb').onclick=()=>board(g.k==='daily'?'daily':'');
-  if(free||g.k==='daily')post(g).then(e=>{if(e&&G===g&&$('#ch'))$('#msg').textContent=e});
+  if(free||g.k==='daily')post().then(e=>{if(e&&G===g&&$('#ch'))$('#msg').textContent=e});
 }
-// ---- scene: the five photos of the chosen background, one every 175 m. The camera sinks past them.
+// ---- scene: the camera sinks past the photos of the chosen background
 // six buildings, one every GAP metres from 0 to 700. Each starts where the last one ends, so Y holds the drawn centre of each and yAt turns metres into pixels
 const U=7;let Y=[];const yAt=d=>{const i=Math.min(4,Math.floor(d/GAP));return Y[i]+(Y[i+1]-Y[i])*(d/GAP-i)};
 function paint(){
@@ -396,6 +404,12 @@ const frame=now=>{
   if(mv)for(const b of B){b.y-=(b.v*(b.b?30:7)+vel*U*k*(b.b?.7:.55+b.v*.3))*dt/h;if(b.y<-.02){b.y=1.02;b.x=Math.random()}else if(b.y>1.04)b.y=-.01;const X=Math.round(b.x*W+Math.sin(now/700+b.v*9)*2),Y=Math.round(b.y*H);cx.globalAlpha=b.o;
     if(b.b){cx.strokeStyle='#9fe9ff';cx.strokeRect(X+.5,Y+.5,b.s,b.s)}else{cx.fillStyle='#7fcfe8';cx.fillRect(X,Y,1,Math.min(9,1+Math.round(Math.abs(vel)/9)))}}
   requestAnimationFrame(frame)};
-paint();if(!readLink())home();addEventListener('hashchange',()=>{if(/^#[cdp]=/.test(location.hash)){leave();readLink()}});requestAnimationFrame(frame);
+paint();
+if(!readLink()){const rc=memo(),c=save.curs.vs;if(rc&&save.nick&&Board.party)party(rc);else if(c)challenge(c.vs,()=>go('vs'),'the rest of the same seven prompts',1);else home()}
+if(save.owe)post();
+addEventListener('hashchange',()=>{const h=location.hash;if(!/^#[cdp]=/.test(h))return;if(room?.code&&h.toUpperCase()==='#P='+room.code)return history.replaceState(null,'',location.pathname+location.search);leave();if(!readLink())home()});
+// another tab finished a dive: take its progress unless this tab is in the middle of one
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue&&(!G||done(G)))try{save={...save,...JSON.parse(e.newValue)}}catch(e){}});
+requestAnimationFrame(frame);
 }
 </script></body></html>

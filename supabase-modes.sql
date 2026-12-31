@@ -116,12 +116,15 @@ end $$;
 create or replace function public.party_state(p_id uuid, p_code text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare r public.party_rooms;
 begin
-  update public.party_seats set seen_at = now() where code = p_code and id = p_id and seen_at < now() - interval '3 seconds';
   if not exists (select 1 from public.party_seats where code = p_code and id = p_id) then return '{"err":"none"}'; end if;
   select * into r from public.party_rooms where code = p_code;
   if r.phase = 'play' and (now() >= r.fuse_at or exists (select 1 from public.party_seats where code = p_code and lives > 0 and seen_at < now() - interval '25 seconds')) then
+    -- always the room first and seats second, the same order as every other function, so two players can never block each other
     perform 1 from public.party_rooms where code = p_code for update;
+    update public.party_seats set seen_at = now() where code = p_code and id = p_id;
     perform public.party_tick(p_code);
+  else
+    update public.party_seats set seen_at = now() where code = p_code and id = p_id and seen_at < now() - interval '3 seconds';
   end if;
   return public.party_view(p_code, p_id);
 end $$;

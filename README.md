@@ -9,3 +9,5 @@ Inverse-trivia dive for U of T. Static site, no build step: open `index.html` or
 - Modes, all in `index.html`: random dives (they count on Today and All time), the daily dive (one try, own board), packs and past dailies (practice only), challenge links (`#c=` or `#d=`, which never contain answers), and party mode (needs Supabase).
 - `DECKS` in `index.html` fixes which prompts the daily uses. Changing it reshuffles every past daily, so don't edit or remove entries without a cut-off day.
 - `img/`: pixel art adapted from Wikimedia Commons photos. Keep the in-game photo credits: most are CC BY or CC BY-SA, and the adapted images keep those licences.
+
+The pixel font is VT323 by Peter Hull (`img/vt323.woff2`), under the SIL Open Font License 1.1.

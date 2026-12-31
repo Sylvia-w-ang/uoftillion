@@ -10,7 +10,7 @@ const ClaudeBoard = (() => {
     const id = db && user ? await user.id() : null;
     return db ? { db, id } : null;
   })().catch(() => null);
-  const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u2069]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18);
+  const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u2069]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18).replace(/\p{Cs}/gu, '').trim();   // the cut can split an emoji, so drop a half one
   const num = v => Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0;
   let queue = Promise.resolve();
   const inTurn = fn => (queue = queue.catch(() => {}).then(fn));
@@ -22,7 +22,7 @@ const ClaudeBoard = (() => {
     const ref = c.db.doc('players/' + c.id), snap = await ref.get();
     if (!snap.exists && snap.metadata?.fromCache) throw { code: 'unavailable' };
     const old = snap.exists ? snap.data() : {}, key = 'd' + day, next = { nick: clean(nick), best: Math.max(num(old.best), num(best)), dives: Math.max(num(old.dives), num(dives)) };
-    const q = 'q' + day; if (Number.isFinite(old[q])) next[q] = old[q];
+    for (const q of ['q' + (day - 1), 'q' + day]) if (Number.isFinite(old[q])) next[q] = old[q];
     if (today || num(old[key])) next[key] = Math.max(num(old[key]), num(today));
     if (JSON.stringify(next) !== JSON.stringify(old)) await ref.set(next);
   });
@@ -33,7 +33,7 @@ const ClaudeBoard = (() => {
     const ref = c.db.doc('players/' + c.id), snap = await ref.get();
     if (!snap.exists && snap.metadata?.fromCache) throw { code: 'unavailable' };
     const old = snap.exists ? snap.data() : {}, q = 'q' + day, next = { ...old, nick: clean(nick), best: num(old.best), dives: num(old.dives) };
-    for (const k of Object.keys(next)) if (/^q\d+$/.test(k) && k !== q) delete next[k];
+    for (const k of Object.keys(next)) if (/^q\d+$/.test(k) && +k.slice(1) < day - 1) delete next[k];
     if (!Number.isFinite(old[q])) next[q] = num(score);
     if (JSON.stringify(next) !== JSON.stringify(old)) await ref.set(next);
   });
@@ -78,7 +78,7 @@ const SupabaseBoard = (() => {
   };
   let queue = Promise.resolve();
   const inTurn = fn => (queue = queue.catch(() => {}).then(fn));
-  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const today = () => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()); return ['year', 'month', 'day'].map(t => p.find(x => x.type === t).value).join('-'); };
   const write = (nick, day, { best = 0, today: t = 0, dives = 0 }) => { const d = today(); return inTurn(() => call('submit_score', { p_id: me(), p_nick: clean(nick), p_best: best, p_today: t, p_day: d, p_dives: dives })); };
   const date = n => new Date(Date.UTC(2026, 11, 29) + n * 864e5).toISOString().slice(0, 10);   // the page counts days from 29 December 2026
   const daily = (nick, day, score) => inTurn(() => call('submit_daily', { p_id: me(), p_nick: clean(nick), p_day: date(day), p_score: score }));

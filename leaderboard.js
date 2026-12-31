@@ -1,5 +1,5 @@
-// Shared leaderboard. One document per player at players/<their id>: {nick, best, dives, d<day>: deepest that day}.
-// Inside Claude it uses the artifact's own storage. On a public site it uses Supabase: run supabase.sql there, then fill in SUPABASE below.
+// Shared leaderboard. One document per player at players/<their id>: {nick, best, dives, d<day>: deepest that day, q<day>: that day's daily dive}.
+// Inside Claude it uses the artifact's own storage. On a public site it uses Supabase: run supabase.sql and supabase-modes.sql there, then fill in SUPABASE below.
 // The publishable (or anon) key is meant to be public. Never put a secret or service_role key here.
 const SUPABASE = { url: 'https://mbfxqgqcxtczpqipfcrb.supabase.co', key: 'sb_publishable_TZp29V_bLGth7p4iTZ8L5Q_H0Ms9_BT' };
 const ClaudeBoard = (() => {
@@ -22,7 +22,19 @@ const ClaudeBoard = (() => {
     const ref = c.db.doc('players/' + c.id), snap = await ref.get();
     if (!snap.exists && snap.metadata?.fromCache) throw { code: 'unavailable' };
     const old = snap.exists ? snap.data() : {}, key = 'd' + day, next = { nick: clean(nick), best: Math.max(num(old.best), num(best)), dives: Math.max(num(old.dives), num(dives)) };
+    const q = 'q' + day; if (Number.isFinite(old[q])) next[q] = old[q];
     if (today || num(old[key])) next[key] = Math.max(num(old[key]), num(today));
+    if (JSON.stringify(next) !== JSON.stringify(old)) await ref.set(next);
+  });
+  // Saves a daily dive. The first score for a day stands.
+  const daily = (nick, day, score) => inTurn(async () => {
+    const c = await connect();
+    if (!c || !c.id) throw { code: 'signed_out' };
+    const ref = c.db.doc('players/' + c.id), snap = await ref.get();
+    if (!snap.exists && snap.metadata?.fromCache) throw { code: 'unavailable' };
+    const old = snap.exists ? snap.data() : {}, q = 'q' + day, next = { ...old, nick: clean(nick), best: num(old.best), dives: num(old.dives) };
+    for (const k of Object.keys(next)) if (/^q\d+$/.test(k) && k !== q) delete next[k];
+    if (!Number.isFinite(old[q])) next[q] = num(score);
     if (JSON.stringify(next) !== JSON.stringify(old)) await ref.set(next);
   });
   const remove = () => inTurn(async () => { const c = await connect(); if (c?.id) await c.db.doc('players/' + c.id).delete(); });
@@ -40,13 +52,13 @@ const ClaudeBoard = (() => {
       off = c.db.collection('players').orderBy(field, 'desc').limit(100).onSnapshot(s => {
         if (!s.metadata.fromCache) clearTimeout(slow);
         let rank = 0, prev = null;
-        onRows(s.docs.map(d => ({ me: d.id === c.id, ...d.data() })).filter(d => Number.isFinite(d[field]))
+        onRows(s.docs.map(d => ({ me: d.id === c.id, ...d.data() })).filter(d => Number.isFinite(d[field]) && (field !== 'best' || num(d.dives)))
           .map((d, i) => { const score = num(d[field]); if (score !== prev) { rank = i + 1; prev = score; } return { rank, score, me: d.me, dives: num(d.dives), nick: clean(d.nick) || 'Diver' }; }));
       }, e => { clearTimeout(slow); onError(e.code); });
     });
     return () => { dead = true; clearTimeout(slow); off?.(); };
   };
-  return { write, remove, mine, watch, clean };
+  return { write, daily, remove, mine, watch, clean };
 })();
 
 const SupabaseBoard = (() => {
@@ -68,6 +80,8 @@ const SupabaseBoard = (() => {
   const inTurn = fn => (queue = queue.catch(() => {}).then(fn));
   const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const write = (nick, day, { best = 0, today: t = 0, dives = 0 }) => { const d = today(); return inTurn(() => call('submit_score', { p_id: me(), p_nick: clean(nick), p_best: best, p_today: t, p_day: d, p_dives: dives })); };
+  const date = n => new Date(Date.UTC(2026, 11, 29) + n * 864e5).toISOString().slice(0, 10);   // the page counts days from 29 December 2026
+  const daily = (nick, day, score) => inTurn(() => call('submit_daily', { p_id: me(), p_nick: clean(nick), p_day: date(day), p_score: score }));
   const remove = () => inTurn(() => call('leave_board', { p_id: me() }));
   const mine = async () => { try { return clean(await call('my_name', { p_id: me() })); } catch { return ''; } };
   // Refreshes every 20 seconds while the board is open and the tab is visible.
@@ -75,14 +89,16 @@ const SupabaseBoard = (() => {
     let dead = false, shown = false;
     const load = async () => {
       if (dead || (shown && document.hidden)) return;
-      try { const rows = await call('top_scores', { p_today: field !== 'best', p_id: me() }); if (dead) return; shown = true; onRows(rows.map(r => ({ ...r, nick: clean(r.nick) || 'Diver' }))); }
+      try { const rows = await (field[0] === 'q' ? call('top_daily', { p_day: date(+field.slice(1)), p_id: me() }) : call('top_scores', { p_today: field !== 'best', p_id: me() })); if (dead) return; shown = true; onRows(rows.map(r => ({ ...r, nick: clean(r.nick) || 'Diver' }))); }
       catch { if (!dead && !shown) onError('unavailable'); }
     };
     load();
     const t = setInterval(load, 20000);
     return () => { dead = true; clearInterval(t); };
   };
-  return { write, remove, mine, watch, clean };
+  // Party rooms: create, join, state, start, play, leave.
+  const party = (fn, args) => call('party_' + fn, { p_id: me(), ...args });
+  return { write, daily, remove, mine, watch, clean, party };
 })();
 
 const Board = !window.claude?.use && SUPABASE.url ? SupabaseBoard : ClaudeBoard;

@@ -60,11 +60,17 @@ input{width:100%;height:50px;font:26px/1 VT323,ui-monospace,monospace;letter-spa
 ul{list-style:none;padding:0;display:grid;gap:10px}li{display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:12px;line-height:1.1}li>b{font-weight:400;text-align:right;color:var(--c,var(--cyan));font-size:24px}li span{font-size:23px;overflow-wrap:anywhere}li small{display:block;font-size:18px;color:var(--drift)}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border-block:2px solid var(--line);padding:12px 0}.stats div{font-size:18px;line-height:1.1;color:var(--drift)}.stats b{display:block;font-weight:400;font-size:34px;color:var(--ink)}
 .lb li{grid-template-columns:2em minmax(0,1fr) auto}.lb{max-height:46vh;overflow-y:auto}.lb li.me{background:#ff5d8f2b;box-shadow:inset 0 0 0 2px var(--pink);padding:8px 10px}
+.menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%;max-width:520px}.menu button{padding-inline:4px;letter-spacing:.03em}button.new{color:var(--cyan);box-shadow:0 0 0 3px var(--abyss),0 0 0 5px var(--cyan)}button:disabled{opacity:.45;cursor:default}
+.pks{display:grid;gap:16px;padding:6px}.pk{display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:left;letter-spacing:.03em;padding:12px 16px 10px}.pk span{font-size:25px}.pk small{display:block;font-size:18px;color:var(--drift);letter-spacing:0;padding-top:3px}.pk b{font-weight:400;color:var(--cyan);white-space:nowrap}
+.vs{display:grid;gap:8px;background:#101d33cc;padding:14px 16px}.vs div{display:grid;grid-template-columns:minmax(0,1fr) repeat(7,2.1em) 2.6em;align-items:baseline;font-size:20px;text-align:right}.vs span{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vs i{font-style:normal;color:var(--drift)}.vs i.up{color:var(--gold)}.vs b{font-weight:400;color:var(--cyan);font-size:26px}
+.pl li{grid-template-columns:minmax(0,1fr) auto auto;padding:7px 12px;background:#101d33b8;align-items:center}.pl li>b{min-width:2.4em}.pl em{font-style:normal;color:var(--pink);letter-spacing:.1em}.pl .on{box-shadow:inset 0 0 0 2px var(--cyan)}.pl .gone{opacity:.45}.res.code{letter-spacing:.16em}.res.win{font-size:clamp(46px,11vw,80px);overflow-wrap:anywhere}
+.party #panel{padding-top:22px}.party #pp{width:100%;max-width:520px;display:grid;gap:10px;margin-bottom:auto}.party #msg,.party #hint,.party #pp p{background:#050a14cc;padding:4px 12px}.party #hint:empty,.party #msg:empty{display:none}#pw{font-size:24px;color:var(--drift)}.mine #pw{color:var(--pink)}.mine .card{box-shadow:0 0 0 3px var(--pink),0 0 40px #ff5d8f66}@media(max-width:999px){.party #tags{opacity:0}}
 .cr li{grid-template-columns:1fr}.sheet.wide #panel{max-width:940px}.bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:22px;padding:6px}
 .bgc{display:grid;gap:5px;align-content:start;text-align:left;padding:0 0 12px;color:var(--ink);background:var(--panel);letter-spacing:.02em;box-shadow:0 0 0 3px var(--abyss),0 0 0 5px var(--line)}.bgc:active{box-shadow:0 0 0 3px var(--abyss),0 0 0 5px var(--cyan)}
 .bgc span{height:190px;background:var(--abyss) center 30%/cover no-repeat;image-rendering:pixelated}.bgc b{font-weight:400;font-size:26px;padding:6px 14px 0}.bgc small{font-size:18px;line-height:1.1;color:var(--drift);padding:0 14px}.bgc:hover,.bgc[aria-pressed=true]{box-shadow:0 0 0 3px var(--abyss),0 0 0 6px var(--cyan),0 0 24px #4de3ff59}.bgc[aria-pressed=true] b:after{content:" - on";color:var(--cyan)}
 .tab[aria-pressed=true]{background:var(--cyan);color:var(--abyss)}label{display:grid;gap:6px}.foot{font-size:18px;color:var(--drift);max-width:34em}.home .foot{text-shadow:0 0 8px var(--abyss),0 0 4px var(--abyss)}
 @media(min-width:1000px){#tags b{left:28px;max-width:420px;font-size:30px}}
+@media(max-width:480px){.menu{gap:12px 11px}.menu button{font-size:19px;letter-spacing:0;min-height:46px}.vs div{grid-template-columns:minmax(0,1fr) repeat(7,1.65em) 2.1em;font-size:18px}.vs b{font-size:21px}.tabs{gap:10px}.tabs button{font-size:20px;padding-inline:12px}}
 @media(max-width:760px){#tags b{max-width:90vw;font-size:23px}.row{gap:14px}button{padding-inline:16px}.playing .push{margin-top:0}#panel{padding-top:72px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -148,12 +154,13 @@ const shuffle=arr=>{const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.
 const IDS=QUESTIONS.map(q=>q.id),byId=Object.fromEntries(QUESTIONS.map(q=>[q.id,q]));
 // seven random prompts: one about courses, three about programs, three about campus life; one you have seen comes back only after the rest of its deck has had a turn
 const deal=(deck,n)=>{let left=deck.filter(i=>!save.seen.includes(i)),old=[];if(left.length<n){old=left;save.seen=save.seen.filter(i=>!deck.includes(i));left=deck.filter(i=>!old.includes(i))}const ids=[...old,...shuffle(left).slice(0,n-old.length)];save.seen=[...new Set([...save.seen,...ids])];return ids};
-const draw=()=>shuffle([['c',1],['p',3],['l',3]].flatMap(([g,n])=>deal(IDS.filter(i=>byId[i].g===g),n)));
+const draw=()=>shuffle([['c',1],['p',3],['l',3]].flatMap(([g,n])=>deal(IDS.filter(i=>byId[i].g===g&&!byId[i].x),n)));
 // ---- saved progress, on this device only
-const KEY='uoftillion-2';let save={seen:[],best:0,dives:0,sum:0,today:{n:0,best:0}};
+const KEY='uoftillion-2';let save={seen:[],best:0,dives:0,sum:0,today:{n:0,best:0},curs:{},daily:{},arch:{},packs:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.seen))save={...save,...s};
   else{const o=JSON.parse(localStorage.getItem('uoftillion-1'));if(o&&o.days){if(o.nick)save.nick=o.nick;for(const g of Object.values(o.days))if(g.r&&g.r.length>=7){const t=g.r.reduce((a,x)=>a+x.p,0);save.dives++;save.sum+=t;save.best=Math.max(save.best,t)}}}}catch(e){}
-save.seen=save.seen.filter(i=>QUESTIONS.some(q=>q.id===i));if(save.cur&&!save.cur.ids.every(i=>QUESTIONS.some(q=>q.id===i)))delete save.cur;
+save.seen=save.seen.filter(i=>QUESTIONS.some(q=>q.id===i));if(save.cur){save.curs.free={k:'free',...save.cur};delete save.cur}
+for(const k in save.curs)if(!save.curs[k].ids.every(i=>byId[i]))delete save.curs[k];
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 const total=g=>g.r.reduce((s,x)=>s+x.p,0),done=g=>g&&g.r.length>=ROUND;
 let G=null,tick=0;
@@ -161,26 +168,120 @@ const todayBest=()=>save.today.n===day()?save.today.best:0,bg=()=>BG.find(b=>b[0
 const dots=()=>{$('#dots').innerHTML=Array.from({length:ROUND},(_,i)=>{const x=G.r[i];return `<i ${x?`style="background:${x.i<0?'#3d4f6e':COL[x.i]}"`:i===G.r.length&&G.s?'class="now"':''}></i>`}).join('')};
 // ---- views
 function home(){
-  clearInterval(tick);unwatch();G=null;view('home');sink(0);
+  clearInterval(tick);unwatch();leave();G=null;view('home');sink(0);const dn=save.daily[day()],dc=save.curs.daily?.n===day();
   P.innerHTML=`<h1>UOFTILLION</h1><p class="tag">THE CAMPUS DIVE</p><p class="sub">Seven random prompts about life at U&nbsp;of&nbsp;T. Rare answers sink you deeper.</p>
-  <button id="go" class="big push">${save.cur?'Resume dive':'Dive'}</button>
-  <div class="row"><button class="alt" id="bgs">Background</button><button class="alt" id="lb">Leaderboard</button><button class="alt" id="how">How to play</button></div>
+  <button id="go" class="big push">${save.curs.free?'Resume dive':'Dive'}</button>
+  <div class="menu"><button class="alt${dn?'':' new'}" id="dy">${dn?`Daily ${total(dn)} m`:dc?'Resume daily':'Daily dive'}</button><button class="alt" id="pks">Packs</button><button class="alt" id="pt">Party</button><button class="alt" id="bgs">Background</button><button class="alt" id="lb">Leaderboard</button><button class="alt" id="how">How to play</button></div>
   <p class="foot">${IDS.length} prompts, shuffled every time. A fan project inspired by <a href="https://krillion.io/">Krillion</a> and <a href="https://www.berkrillion.com/">Berkrillion</a>. Not affiliated with them or the University of Toronto. <button class="txt" id="cred" style="padding:0;min-height:0;font-size:inherit;letter-spacing:0">Photo credits</button></p>`;
-  $('#go').onclick=play;$('#bgs').onclick=picker;$('#lb').onclick=board;$('#how').onclick=how;$('#cred').onclick=credits;
+  $('#go').onclick=play;$('#dy').onclick=()=>daily();$('#pks').onclick=packs;$('#pt').onclick=()=>partyHome();$('#bgs').onclick=picker;$('#lb').onclick=()=>board();$('#how').onclick=how;$('#cred').onclick=credits;
 }
 // everyone picks a name before their first dive, so every finished dive can go on the leaderboard
-function naming(){
+function naming(then){
   unwatch();clearInterval(tick);G=null;view('sheet');sink(0);
   P.innerHTML=`<h1 class="mid">Who's diving?</h1><p>Enter a name for the leaderboard. We'll remember it for next time.</p>
-  <form id="nf"><label for="nick">Your name or nickname<input id="nick" maxlength="18" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Stacks goblin"></label><button style="align-self:end">${save.cur?'Resume dive':'Start dive'}</button></form>
+  <form id="nf"><label for="nick">Your name or nickname<input id="nick" maxlength="18" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Stacks goblin"></label><button style="align-self:end">Continue</button></form>
   <p id="msg" class="soft" role="status">Your deepest dive is posted each time you finish.</p>${back}
   <p class="foot">Everyone who can open this page can see your name and scores, so don't use your full name or student number.</p>`;
   const inp=$('#nick');inp.focus({preventScroll:true});$('#hm').onclick=home;
   // someone who played on another device gets their name back
   Board.mine().then(n=>{if(n&&inp.isConnected&&!inp.value)inp.value=n});
-  $('#nf').onsubmit=e=>{e.preventDefault();const v=Board.clean(inp.value);if(v.length<2){$('#msg').textContent='Enter a name with at least 2 characters to dive.';inp.focus();return}save.nick=v;store();post();play()};
+  $('#nf').onsubmit=e=>{e.preventDefault();const v=Board.clean(inp.value);if(v.length<2){$('#msg').textContent='Enter a name with at least 2 characters to dive.';inp.focus();return}save.nick=v;store();post();then()};
 }
-function play(){if(!save.nick)return naming();unwatch();clearInterval(tick);if(!save.cur){save.cur={ids:draw(),r:[]};store()}G=save.cur;next()}
+// ---- dives. A running dive sits in save.curs under its kind: free (random), daily, arch (a past daily), pack, or vs (a friend's challenge)
+const play=()=>go('free',()=>({ids:draw()}));
+function go(k,make){
+  if(!save.nick)return naming(()=>go(k,make));
+  unwatch();clearInterval(tick);if(!save.curs[k]){save.curs[k]={k,r:[],...make()};store()}G=save.curs[k];next();
+}
+// The daily: everyone gets the same seven prompts. Its decks are written out so that adding prompts later never changes a past daily; put new prompts in only from a later day on.
+const FIRST=2,DECKS=[['course','firstyear','secondyear','math','introcourse','oneword','subject'],['program','utmprog','utscprog','hba','hbsc','coop','eng','language','degree','faculty'],['building','code','residence','hall','college','library','food','sport','grade','gpa']];
+const seeded=(arr,seed)=>{const a=[...arr];for(let i=a.length-1;i>0;i--){seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;const j=((t^t>>>14)>>>0)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+// each deck keeps one shuffled order and moves along it, so a prompt never returns the next day and the same seven never repeat within ten weeks
+const dailyIds=n=>{const m=n-FIRST,o=DECKS.map((d,i)=>seeded(d,i*31+7)),at=(d,i)=>d[(m*3+i)%d.length];return seeded([o[0][m%7],...[0,1,2].flatMap(i=>[at(o[1],i),at(o[2],i)])],m*997+5)};
+const num=n=>'#'+(n-FIRST+1),dateOf=n=>new Date(Date.UTC(2026,11,29)+n*864e5).toLocaleDateString('en-CA',{timeZone:'UTC',weekday:'short',month:'long',day:'numeric'});
+function daily(vs){
+  const n=day(),old=save.daily[n];if(save.curs.daily&&save.curs.daily.n!==n)delete save.curs.daily;
+  if(old){G={k:'daily',n,ids:old.ids,r:old.r,vs:vs||old.vs,seen:1};return end()}
+  if(vs&&save.curs.daily)save.curs.daily.vs=vs;go('daily',()=>({n,ids:dailyIds(n),vs}));
+}
+function past(n,vs){if(save.curs.arch&&(save.curs.arch.n!==n||vs))delete save.curs.arch;go('arch',()=>({n,ids:dailyIds(n),vs}))}
+const PACKS=[['c','Courses','Codes and titles from every year and campus'],['p','Programs','Majors, degrees, faculties and co-op'],['l','Campus life','Buildings, residences, food, sports and grades']];
+function pack(g){
+  if(save.curs.pack&&save.curs.pack.g!==g)delete save.curs.pack;
+  go('pack',()=>{const all=IDS.filter(i=>byId[i].g===g),was=save.packs[g]?.last||[];return{g,ids:shuffle([...shuffle(all.filter(i=>!was.includes(i))),...shuffle(was.filter(i=>all.includes(i)))].slice(0,ROUND))}});
+}
+function packs(){
+  clearInterval(tick);unwatch();G=null;view('sheet');const t=day(),old=Array.from({length:Math.max(0,t-FIRST)},(_,i)=>t-1-i),btn=(at,name,sub,right)=>`<button class="alt pk" ${at}><span>${name}<small>${sub}</small></span><b>${right}</b></button>`;
+  P.innerHTML=`<h1 class="mid">Packs</h1><p class="soft">Seven prompts from one theme. Packs and past dailies are for practice, so they don't count on the leaderboard.</p>
+  <div class="pks">${PACKS.map(([g,n,d])=>btn(`data-g="${g}"`,n,`${d}. ${IDS.filter(i=>byId[i].g===g).length} prompts`,save.curs.pack?.g===g?'Resume':save.packs[g]?`Best ${save.packs[g].best} m`:'New')).join('')}</div>
+  <h2>Past dailies</h2>${old.length?`<div class="pks lb">${old.map(n=>btn(`data-n="${n}"`,'Daily '+num(n),dateOf(n),save.curs.arch?.n===n?'Resume':save.daily[n]?total(save.daily[n])+' m':save.arch[n]!==undefined?`Practice ${save.arch[n]} m`:'Missed')).join('')}</div>`:'<p class="soft">Yesterday\'s daily shows up here once a new one starts at midnight, Toronto time.</p>'}${back}`;
+  for(const e of P.querySelectorAll('[data-g]'))e.onclick=()=>pack(e.dataset.g);for(const e of P.querySelectorAll('[data-n]'))e.onclick=()=>past(+e.dataset.n);$('#hm').onclick=home;
+}
+// ---- challenge links: #c=prompt ids~one digit per prompt (0 = no answer, 1-5 = tier)~name, or #d=daily number~digits~name. They never carry answers.
+const link=g=>{const s=g.r.map(x=>x.i+1).join(''),n=encodeURIComponent(save.nick||'A friend').replace(/~/g,'');return SITE+(g.n?`#d=${g.n}~${s}~${n}`:`#c=${g.ids.join('.')}~${s}~${n}`)};
+function readLink(){
+  const m=location.hash.match(/^#([cdp])=(.+)$/);if(!m)return false;history.replaceState(null,'',location.pathname+location.search);
+  let[a,s,n]=m[2].split('~');if(m[1]==='p'){const c=a.toUpperCase();return /^[A-Z]{4}$/.test(c)&&(party(c),true)}
+  try{n=Board.clean(decodeURIComponent(n||''))||'A friend'}catch(e){return false}
+  if(!/^[0-5]{7}$/.test(s||''))return false;const vs={n,p:[...s].map(d=>+d?PTS[d-1]:0)};
+  if(m[1]==='d'){const d=+a;if(!Number.isInteger(d)||d<FIRST||d>day())return false;challenge(vs,d===day()?()=>daily(vs):()=>past(d,vs),`the ${d===day()?"same daily you'd get today":`${dateOf(d)} daily`}`)}
+  else{const ids=a.split('.');if(ids.length!==ROUND||new Set(ids).size!==ROUND||!ids.every(i=>byId[i]))return false;challenge(vs,()=>{delete save.curs.vs;go('vs',()=>({ids,vs}))},'the same seven prompts')}
+  return true;
+}
+const sum=a=>a.reduce((x,y)=>x+y,0);
+function challenge(vs,start,what){
+  clearInterval(tick);unwatch();G=null;view('sheet');sink(0);
+  P.innerHTML=`<h1 class="mid">You're challenged</h1><div><b class="res">${sum(vs.p)} m</b><h2>${esc(vs.n)}'s depth</h2></div><p>You'll get ${what}. Sink deeper than ${sum(vs.p)} m to win.</p><div class="row"><button id="ok">Take the challenge</button><button class="alt" id="hm">Not now</button></div>`;
+  $('#ok').onclick=start;$('#hm').onclick=home;
+}
+const versus=(g,t)=>{if(!g.vs)return'';const v=sum(g.vs.p),w=t>v?'You win!':t<v?`${esc(g.vs.n)} wins.`:"It's a tie.";
+  return `<div class="vs"><h2>${w}</h2><div><span>You</span>${g.r.map((x,i)=>`<i class="${x.p>g.vs.p[i]?'up':''}">${x.p}</i>`).join('')}<b>${t}</b></div><div><span>${esc(g.vs.n)}</span>${g.vs.p.map((p,i)=>`<i class="${p>g.r[i].p?'up':''}">${p}</i>`).join('')}<b>${v}</b></div></div>`};
+// copies text, or shows it when the browser won't allow that
+const copy=async(txt,said)=>{const m=$('#msg');try{await navigator.clipboard.writeText(txt);m.textContent=said}catch(e){m.style.whiteSpace='pre-line';m.textContent=txt}};
+// ---- party mode: one tank of air, passed from diver to diver. The room and its hidden timer live in the database (supabase-modes.sql)
+let room=null;
+const PERR={none:'That room has closed or the code is wrong.',started:'That game has already started. Join when it ends.',full:'That room is full. Ten divers is the most.',busy:'Too many rooms are open right now. Try again later.',alone:'You need at least two divers.',host:'Only the host can start.'};
+function partyHome(msg){
+  clearInterval(tick);unwatch();leave();G=null;view('sheet');sink(0);
+  P.innerHTML=`<h1 class="mid">Party mode</h1><p>Two to ten players, one tank of air. When it's your turn, type an answer nobody has used yet and the tank moves on.</p><p class="soft">The timer is hidden. If the air runs out on you, you lose a life. Three lives each, and the last diver wins.</p>
+  ${Board.party?`<div><button id="mk">Open a room</button></div><form id="jn"><label for="cd">Or join with a code<input id="cd" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label><button class="alt">Join</button></form>`:`<p>Party mode runs on the public site: <a href="${SITE}">${SITE.replace(/^https:\/\/|\/$/g,'')}</a></p>`}
+  <p id="msg" class="soft" role="status">${msg||''}</p>${back}`;
+  $('#hm').onclick=home;if(!Board.party)return;
+  $('#mk').onclick=()=>party();$('#jn').onsubmit=e=>{e.preventDefault();const c=$('#cd').value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){$('#msg').textContent='A room code is four letters.';return}party(c)};
+}
+function leave(){if(!room)return;const c=room.code;clearTimeout(room.t);room=null;if(c)Board.party('leave',{p_code:c}).catch(()=>{})}
+async function party(code){
+  if(!Board.party)return partyHome();if(!save.nick)return naming(()=>party(code));
+  leave();const me=room={};view('sheet');P.innerHTML='<p id="msg" class="soft" role="status">Opening the room…</p>';
+  try{const s=await(code?Board.party('join',{p_code:code,p_nick:save.nick}):Board.party('create',{p_nick:save.nick}));if(room!==me)return;if(s.err)return room=null,partyHome(PERR[s.err]);room.code=s.code;show(s);poll(me)}
+  catch(e){if(room===me){room=null;partyHome('The room could not be reached. Try again in a minute.')}}
+}
+// asks the server for the room about once a second; a slow reply never overwrites a newer one
+function poll(me){me.t=setTimeout(async()=>{const at=me.sent;try{const s=await Board.party('state',{p_code:me.code});if(room!==me)return;if(s.err){room=null;return partyHome(PERR[s.err])}if(at===me.sent)show(s);me.bad=0}catch(e){if(room===me&&(me.bad=(me.bad||0)+1)>3&&$('#msg'))$('#msg').textContent='Lost the connection. Trying again…'}if(room===me)poll(me)},me.s?.phase==='play'?900:1600)}
+const lastly=l=>!l?'':l.kind==='pass'?`${l.nick}: ${l.answer} (+${l.pts})`:l.kind==='pop'?`Out of air! ${l.nick} ${l.out?'is out':'loses a life'}.`:`${l.nick} left the game.`;
+function show(s){
+  const was=room.s,ps=s.players;room.s=s;if(was&&was.phase===s.phase&&was.turn===s.turn&&JSON.stringify(ps)===JSON.stringify(was.players))return;
+  const mine=ps.find(p=>p.me),up=ps.find(p=>p.turn),host=ps.find(p=>p.host),list=`<ul class="pl">${ps.map(p=>`<li class="${p.turn?'on':''}${s.phase!=='lobby'&&!p.lives?' gone':''}"><span>${esc(p.nick)}${p.me?' (you)':''}</span><em aria-label="${p.lives} lives">${s.phase==='lobby'?(p.host?'host':''):'●'.repeat(p.lives)+'○'.repeat(3-p.lives)}</em>${s.phase==='lobby'?'':`<b>${p.score}</b>`}</li>`).join('')}</ul>`;
+  if(s.phase==='play'){
+    const q=byId[s.prompt];if(!q){leave();return partyHome('This room is on a newer version. Reload the page and join again.')}
+    if(!was||was.phase!=='play'||!$('#pf')){view('party');P.innerHTML=`<div class="card"><p class="rnd"><span id="pr"></span><button class="txt" id="quit">Leave</button></p><h2 id="pq"></h2><p id="pw"></p></div><p id="msg" class="soft" role="status"></p><form id="pf"><input id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="70" aria-label="Your answer"><button id="pb">PASS</button></form><p id="hint" class="soft"></p><div id="pp"></div>`;
+      $('#quit').onclick=()=>{leave();home()};$('#pf').onsubmit=e=>{e.preventDefault();pass()}}
+    const a=$('#ans');if(!was||was.round!==s.round)a.value='';$('#pr').textContent='PROMPT '+s.round;$('#pq').textContent=q.q;$('#hint').textContent=q.hint||'';$('#pp').innerHTML=list+(s.used.length?`<p class="soft">Used: ${s.used.map(esc).join(', ')}</p>`:'');
+    const my=mine&&mine.turn;app.classList.toggle('mine',!!my);$('#pw').textContent=my?'You have the tank. Pass it on!':mine&&!mine.lives?`You're out. ${up?.nick||'Someone'} has the tank.`:`${up?.nick||'Someone'} has the tank.`;$('#msg').textContent=lastly(s.last);
+    a.placeholder=my?'type an answer':mine&&!mine.lives?'watching':'get one ready';a.disabled=!!mine&&!mine.lives;$('#pb').disabled=!my;if(my&&!(was&&was.players.find(p=>p.me)?.turn))a.focus({preventScroll:true});sink(Math.min(700,s.passes*15));return;
+  }
+  const over=s.phase==='over',win=over&&up,again=host?.me?`<button id="st" ${ps.length<2?'disabled':''}>${over?'Play again':'Start'}</button>`:'';view('sheet');if(!over)sink(0);
+  P.innerHTML=`<p class="rnd">${over?'GAME OVER':'ROOM CODE'}</p><div>${over?`<b class="res win">${win?esc(up.nick):'Nobody'}</b><h2>${win?(up.me?'You are the last diver':'is the last diver'):'made it out'}</h2>`:`<b class="res code">${s.code}</b><h2>${ps.length<2?'Waiting for divers':ps.length+' divers in'}</h2>`}</div>${list}
+  <div class="row">${again}<button class="alt" id="inv">Copy invite</button><button class="alt" id="quit">Leave</button></div><p id="msg" class="soft" role="status">${host?.me?(ps.length<2?'Send the invite. You can start once someone joins.':''):`Waiting for ${esc(host?.nick||'the host')} to start.`}</p>`;
+  if($('#st'))$('#st').onclick=async()=>{const me=room;$('#st').disabled=true;try{const n=await Board.party('start',{p_code:me.code,p_prompts:shuffle(IDS.filter(i=>byId[i].a.length>=20))});if(room!==me)return;if(n.err){$('#msg').textContent=PERR[n.err]||'That did not work. Try again.';$('#st').disabled=false}else{me.sent=(me.sent||0)+1;show(n)}}catch(e){if(room===me&&$('#st')){$('#msg').textContent='The room could not be reached. Try again.';$('#st').disabled=false}}};
+  $('#inv').onclick=()=>copy(`Join my UofTillion party: ${SITE}#p=${s.code}`,'Invite copied. Paste it to your friends.');$('#quit').onclick=()=>{leave();home()};
+}
+async function pass(){
+  const me=room,s=me.s,a=$('#ans'),v=a.value,no=t=>{$('#msg').textContent=t;a.select();const f=$('#pf');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake')};
+  if(!v.trim()||me.busy)return;if(!s.players.find(p=>p.me)?.turn)return no('Not your turn yet. Keep it ready.');
+  const m=match(byId[s.prompt],v);if(!m)return no(`"${v.trim()}" isn't on our list. Try another.`);if(s.used.includes(m.n))return no(`${m.n} is already used.`);
+  me.busy=1;me.sent=(me.sent||0)+1;try{const n=await Board.party('play',{p_code:me.code,p_prompt:s.prompt,p_answer:m.n,p_pts:PTS[m.i]});if(room!==me)return;if(n.err)no('That did not go through. Try again.');else if(n.note==='used')no(`${m.n} is already used.`);else{if(!n.note)a.value='';show(n)}}catch(e){if(room===me)no('That did not go through. Try again.')}finally{me.busy=0;me.sent++}
+}
 function picker(){
   clearInterval(tick);view('sheet wide');const on=bg()[0];
   P.innerHTML=`<h1 class="mid">Background</h1><p class="soft">Every scene is made from real photos of the St. George campus.</p>
@@ -189,7 +290,7 @@ function picker(){
   $('#hm').onclick=home;
 }
 const back='<div><button class="alt" id="hm">Home</button></div>';
-function how(){view('sheet');P.innerHTML=`<h1 class="mid">How to play</h1><p>You get 25 seconds of air for each prompt. Type any correct answer. The rarer it is, the deeper you sink, one metre per point. Seven prompts make a dive, and the bottom is at 700 m. Dive as many times as you like.</p><p class="soft">Wrong guesses are free. Your first correct answer is final. Small typos are fine.</p><p class="soft">Every prompt has a full answer list, read in December 2026 from U of T's own calendars and pages and from Wikipedia. Rarity is our own estimate. For courses it follows the course level.</p>
+function how(){view('sheet');P.innerHTML=`<h1 class="mid">How to play</h1><p>You get 25 seconds of air for each prompt. Type any correct answer. The rarer it is, the deeper you sink, one metre per point. Seven prompts make a dive, and the bottom is at 700 m. Dive as many times as you like.</p><p><b>Daily dive:</b> the same seven prompts for everyone, one try a day, with its own leaderboard. <b>Packs:</b> practice one theme, or a daily you missed. <b>Party:</b> pass a tank of air around with friends. After any dive, challenge a friend to the same prompts.</p><p class="soft">Wrong guesses are free. Your first correct answer is final. Small typos are fine.</p><p class="soft">Every prompt has a full answer list, read in December 2026 from U of T's own calendars and pages and from Wikipedia. Rarity is our own estimate. For courses it follows the course level.</p>
   <ul>${PTS.map((p,i)=>`<li style="--c:${COL[i]}"><b>${p}</b><span>${TIER[i]}<small>${WHO[i]}</small></span></li>`).join('')}</ul>${back}`;$('#hm').onclick=home}
 function credits(){view('sheet');P.innerHTML=`<h1 class="mid">Photo credits</h1><p>Every scene is a real photo from Wikimedia Commons, cropped, recoloured and turned into pixel art. The adapted images carry the same licences as the originals.</p>
   <ul class="cr">${[...Object.values(PH),...Object.values(GROUND)].map(p=>`<li><span>${esc(p[0])}<small><a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(p[3].replace(/ /g,'_'))}">${esc(p[3].replace(/\.\w+$/,''))}</a> by ${esc(p[4])}, ${p[6]?`<a href="${p[6]}">${p[5]}</a>`:p[5]}</small></span></li>`).join('')}</ul>${back}`;$('#hm').onclick=home}
@@ -208,7 +309,13 @@ function next(){
   $('#skip').onclick=()=>settle(q,null);clearInterval(tick);tick=setInterval(step,100);step();
 }
 // counts a finished dive once, then frees the slot for the next one
-function finish(){const t=total(G),n=day();G.rec=t>save.best&&save.dives>0;save.dives++;save.sum+=t;save.best=Math.max(save.best,t);save.today={n,best:Math.max(todayBest(),t)};delete save.cur}
+function finish(){
+  const t=total(G),n=day();delete save.curs[G.k];
+  if(G.k==='daily')save.daily[G.n]={ids:G.ids,r:G.r,vs:G.vs};
+  else if(G.k==='arch')save.arch[G.n]=Math.max(save.arch[G.n]||0,t);
+  else if(G.k==='pack'){G.rec=save.packs[G.g]&&t>save.packs[G.g].best;save.packs[G.g]={best:Math.max(save.packs[G.g]?.best||0,t),last:G.ids}}
+  else if(G.k==='free'){G.rec=t>save.best&&save.dives>0;save.dives++;save.sum+=t;save.best=Math.max(save.best,t);save.today={n,best:Math.max(todayBest(),t)}}
+}
 function settle(q,m){
   clearInterval(tick);const x={a:m?m.n:'',i:m?m.i:-1,p:m?PTS[m.i]:0};G.r.push(x);delete G.s;if(done(G))finish();keep();const g=G,ms=x.p?sink(total(G)):0;dots();
   // every scoring answer gets a clear view of the fall; the score lands when the sinking stops
@@ -223,11 +330,12 @@ function land(m,x){
 let unwatch=()=>{};
 const WHY={signed_out:'The leaderboard needs you to be signed in to Claude. Your scores are still saved on this device.',invalid_argument:'You can view this leaderboard, but your access to this page does not let you post scores.',quota_exceeded:'The leaderboard is full right now.',slow:'The leaderboard is taking a while to answer. Still trying.'};
 const why=c=>WHY[c]||'The leaderboard could not be reached. Try again in a minute.';
-const post=async()=>{if(!save.nick||!save.dives)return null;   // nothing to post before the first finished dive
-  try{await Board.write(save.nick,day(),{best:save.best,today:todayBest(),dives:save.dives});return null}catch(e){return why(e?.code)}};
-function board(){
+// sends the best random dive and today's daily; both are safe to send again, and there is nothing to send before the first finished dive
+const post=async(g)=>{if(!save.nick)return null;const n=g?.k==='daily'?g.n:day(),d=save.daily[n];
+  try{if(save.dives)await Board.write(save.nick,day(),{best:save.best,today:todayBest(),dives:save.dives});if(d&&n>=day()-1)await Board.daily(save.nick,n,total(d));return null}catch(e){return why(e?.code)}};
+function board(tab){
   clearInterval(tick);unwatch();G=null;view('sheet');const n=day();
-  P.innerHTML=`<h1 class="mid">Leaderboard</h1><div class="row"><button class="alt tab" id="t-day" aria-pressed="true">Today</button><button class="alt tab" id="t-all" aria-pressed="false">All time</button></div>
+  P.innerHTML=`<h1 class="mid">Leaderboard</h1><div class="row tabs"><button class="alt tab" id="t-dly">Daily</button><button class="alt tab" id="t-day">Today</button><button class="alt tab" id="t-all">All time</button></div><p id="what" class="soft"></p>
   <ul class="lb" id="rows"></ul><p id="note" class="soft" role="status">Loading scores…</p>
   <form id="jf"><label for="nick">${save.nick?'Your name':'Enter a name to join'}<input id="nick" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Stacks goblin"></label><button style="align-self:end">${save.nick?'Rename':'Join'}</button></form>
   <p id="msg" class="soft" role="status">${save.nick?'Your deepest dive is posted each time you finish.':save.dives?`Joining posts your deepest dive, ${save.best} m.`:'Joining posts your deepest dive each time you finish.'}</p>
@@ -235,27 +343,28 @@ function board(){
   <p class="foot">Everyone who can open this page can see your name and scores, so don't use your full name or student number. Dive as often as you like: only your deepest dive counts.</p>`;
   $('#nick').value=save.nick||'';$('#hm').onclick=home;
   const show=(field,btn)=>{
-    unwatch();$('#t-day').ariaPressed=btn==='t-day';$('#t-all').ariaPressed=btn==='t-all';$('#rows').innerHTML='';$('#note').textContent='Loading scores…';
+    unwatch();for(const b of ['t-dly','t-day','t-all'])$('#'+b).ariaPressed=b===btn;$('#what').textContent=btn==='t-dly'?`Daily dive ${num(n)}: the same seven prompts for everyone, one try each.`:btn==='t-day'?'Deepest random dives today.':'Deepest random dives ever.';$('#rows').innerHTML='';$('#note').textContent='Loading scores…';
     unwatch=Board.watch(field,rows=>{
       const mine=rows.find(x=>x.me),top=rows.slice(0,20);if(mine&&!top.includes(mine))top.push(mine);
       $('#rows').innerHTML=top.map(x=>`<li class="${x.me?'me':''}"><b>${x.rank}</b><span>${esc(x.nick)}${x.me?' (you)':''}${field==='best'?`<small>${x.dives} dive${x.dives===1?'':'s'}</small>`:''}</span><b>${x.score} m</b></li>`).join('');
-      $('#note').textContent=rows.length?'':field==='best'?'No scores yet. Finish a dive to be first.':'Nobody has posted a dive today yet.';
+      $('#note').textContent=rows.length?'':field==='best'?'No scores yet. Finish a dive to be first.':field[0]==='q'?'Nobody has finished this daily yet.':'Nobody has posted a dive today yet.';
     },c=>{$('#note').textContent=why(c)});
   };
-  $('#t-day').onclick=()=>show('d'+n,'t-day');$('#t-all').onclick=()=>show('best','t-all');show('d'+n,'t-day');
+  $('#t-dly').onclick=()=>show('q'+n,'t-dly');$('#t-day').onclick=()=>show('d'+n,'t-day');$('#t-all').onclick=()=>show('best','t-all');tab==='daily'?show('q'+n,'t-dly'):show('d'+n,'t-day');
   $('#jf').onsubmit=async e=>{e.preventDefault();const v=Board.clean($('#nick').value),was=save.nick,msg=$('#msg');if(v.length<2){msg.textContent='Use at least 2 characters.';return}
-    save.nick=v;msg.textContent='Saving…';const err=await post();if(err)save.nick=was;store();if(!msg.isConnected)return;if(err){msg.textContent=err;return}board();$('#msg').textContent=!save.dives?'Name saved. Finish a dive to get on the board.':was?'Name updated.':"You're on the board."};
-  if($('#bye'))$('#bye').onclick=async()=>{const msg=$('#msg');msg.textContent='Removing…';try{await Board.remove();delete save.nick;store();if(msg.isConnected){board();$('#msg').textContent='Your name and scores are off the board. You can enter a name again next time you dive.'}}catch(e){msg.textContent=why(e?.code)}};
+    save.nick=v;msg.textContent='Saving…';const err=await post();if(err)save.nick=was;store();if(!msg.isConnected)return;if(err){msg.textContent=err;return}board(tab);$('#msg').textContent=!save.dives&&!save.daily[n]?'Name saved. Finish a dive to get on the board.':was?'Name updated.':"You're on the board."};
+  if($('#bye'))$('#bye').onclick=async()=>{const msg=$('#msg');msg.textContent='Removing…';try{await Board.remove();delete save.nick;store();if(msg.isConnected){board(tab);$('#msg').textContent='Your name and scores are off the board. You can enter a name again next time you dive.'}}catch(e){msg.textContent=why(e?.code)}};
 }
 function end(){
-  view('sheet');const t=total(G);sink(t);
-  P.innerHTML=`<p class="rnd">${G.rec?'NEW DEEPEST DIVE':'DIVE OVER'}</p><div><b class="res">${t} m</b><h2>${RANK[Math.floor(t/100)]}</h2></div>
-  <div class="row"><button id="again">Dive again</button><button class="alt" id="sh">Copy result</button><button class="alt" id="lb">Leaderboard</button><button class="alt" id="hm">Home</button></div><p id="msg" class="soft" role="status"></p>
-  <ul>${G.r.map((x,k)=>`<li style="--c:${x.i<0?MISS:COL[x.i]}"><b>${x.p}</b><span>${esc(x.a||'No answer')}<small>${esc(byId[G.ids[k]].q)}</small></span></li>`).join('')}</ul>
-  <div class="stats"><div><b>${save.dives}</b>Dives</div><div><b>${save.best}</b>Deepest, m</div><div><b>${todayBest()}</b>Today, m</div><div><b>${Math.round(save.sum/save.dives)}</b>Average, m</div></div>`;
-  const txt=`UofTillion\n🌊 sank ${t} m of 700\n${G.r.map(x=>x.i<0?'⬛':SQ[x.i]).join('')}${SITE?'\n'+SITE:''}`;
-  $('#sh').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('#msg').textContent='Copied. It shows your depth and squares, not your answers.'}catch(e){$('#msg').style.whiteSpace='pre-line';$('#msg').textContent=txt}};
-  $('#again').onclick=play;$('#hm').onclick=home;$('#lb').onclick=board;post().then(e=>{if(e&&$('#msg')&&$('#again'))$('#msg').textContent=e});
+  view('sheet');const t=total(G),g=G,free=g.k==='free',name=g.k==='daily'?`DAILY DIVE ${num(g.n)}`:g.k==='arch'?`PAST DAILY ${num(g.n)}`:g.k==='pack'?PACKS.find(p=>p[0]===g.g)[1].toUpperCase()+' PACK':g.k==='vs'?'CHALLENGE':'DIVE OVER';sink(t);
+  P.innerHTML=`<p class="rnd">${g.rec?(free?'NEW DEEPEST DIVE':name+': NEW BEST'):name}</p><div><b class="res">${t} m</b><h2>${RANK[Math.floor(t/100)]}</h2></div>${versus(g,t)}
+  <div class="row"><button id="again">${free||g.k==='pack'?'Dive again':'Random dive'}</button><button class="alt" id="ch">Challenge a friend</button><button class="alt" id="sh">Copy result</button><button class="alt" id="lb">Leaderboard</button><button class="alt" id="hm">Home</button></div><p id="msg" class="soft" role="status">${g.k==='daily'?'A new daily starts at midnight, Toronto time.':free?'':"This dive doesn't count on the leaderboard."}</p>
+  <ul>${g.r.map((x,k)=>`<li style="--c:${x.i<0?MISS:COL[x.i]}"><b>${x.p}</b><span>${esc(x.a||'No answer')}<small>${esc(byId[g.ids[k]].q)}</small></span></li>`).join('')}</ul>
+  ${free?`<div class="stats"><div><b>${save.dives}</b>Dives</div><div><b>${save.best}</b>Deepest, m</div><div><b>${todayBest()}</b>Today, m</div><div><b>${Math.round(save.sum/save.dives)}</b>Average, m</div></div>`:''}`;
+  $('#sh').onclick=()=>copy(`UofTillion${g.k==='daily'||g.k==='arch'?' Daily '+num(g.n):''}\n🌊 sank ${t} m of 700\n${g.r.map(x=>x.i<0?'⬛':SQ[x.i]).join('')}${SITE?'\n'+SITE:''}`,'Copied. It shows your depth and squares, not your answers.');
+  $('#ch').onclick=()=>copy(`I sank ${t} m in UofTillion. Can you go deeper on the same prompts?\n${link(g)}`,'Challenge copied. Send it to a friend. It doesn\'t show your answers.');
+  $('#again').onclick=g.k==='pack'?()=>pack(g.g):play;$('#hm').onclick=home;$('#lb').onclick=()=>board(g.k==='daily'?'daily':'');
+  if(free||g.k==='daily')post(g).then(e=>{if(e&&G===g&&$('#ch'))$('#msg').textContent=e});
 }
 // ---- scene: the five photos of the chosen background, one every 175 m. The camera sinks past them.
 // six buildings, one every GAP metres from 0 to 700. Each starts where the last one ends, so Y holds the drawn centre of each and yAt turns metres into pixels
@@ -288,6 +397,6 @@ const frame=now=>{
   if(mv)for(const b of B){b.y-=(b.v*(b.b?30:7)+vel*U*k*(b.b?.7:.55+b.v*.3))*dt/h;if(b.y<-.02){b.y=1.02;b.x=Math.random()}else if(b.y>1.04)b.y=-.01;const X=Math.round(b.x*W+Math.sin(now/700+b.v*9)*2),Y=Math.round(b.y*H);cx.globalAlpha=b.o;
     if(b.b){cx.strokeStyle='#9fe9ff';cx.strokeRect(X+.5,Y+.5,b.s,b.s)}else{cx.fillStyle='#7fcfe8';cx.fillRect(X,Y,1,Math.min(9,1+Math.round(Math.abs(vel)/9)))}}
   requestAnimationFrame(frame)};
-paint();home();requestAnimationFrame(frame);
+paint();if(!readLink())home();addEventListener('hashchange',()=>{if(/^#[cdp]=/.test(location.hash)){leave();readLink()}});requestAnimationFrame(frame);
 }
 </script></body></html>
